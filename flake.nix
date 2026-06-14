@@ -7,8 +7,9 @@
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     nixvim.url = "github:nix-community/nixvim/main";
-    #hyprland.url = "github:hyprwm/Hyprland"; # hyprland development
+    hyprland.url = "github:hyprwm/Hyprland/v0.55.0";
     alejandra.url = "github:kamadorueda/alejandra";
+    zen-browser.url = "github:0xc000022070/zen-browser-flake";
 
     ags = {
       type = "github";
@@ -37,8 +38,8 @@
     }:
     let
       system = "x86_64-linux";
-      host = "jak-hl";
-      username = "dwilliams";
+      host = "nixos";  # Change this to whatever you want
+      username = "anthony";
 
       pkgs = import nixpkgs {
         inherit system;
@@ -73,6 +74,7 @@
             ./modules/theme.nix # Set dark theme
             ./modules/ly.nix # ly greater with matrix animation
             ./modules/nh.nix # nix helper
+            ./modules/sound-driver.nix # Sound driver update on boot
             inputs.catppuccin.nixosModules.catppuccin
             # Integrate Home Manager as a NixOS module
             inputs.home-manager.nixosModules.home-manager

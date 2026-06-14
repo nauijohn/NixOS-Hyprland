@@ -108,8 +108,8 @@ in {
 
   # Extra Module Options
   drivers = {
-    amdgpu.enable = false;
-    intel.enable = false;
+    amdgpu.enable = true;
+    intel.enable = true;
     nvidia.enable = false;
     nvidia-prime = {
       enable = false;
@@ -117,7 +117,7 @@ in {
       nvidiaBusID = "";
     };
   };
-  vm.guest-services.enable = true;
+  vm.guest-services.enable = false;
   local.hardware-clock.enable = false;
 
   # networking
@@ -131,7 +131,6 @@ in {
   services.automatic-timezoned.enable = true; # based on IP location
 
   #https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-  #time.timeZone = "Asia/Seoul"; # Set local timezone
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
@@ -192,14 +191,14 @@ in {
     openssh.enable = true;
     flatpak.enable = true;
 
-    blueman.enable = false;
+    blueman.enable = true;
 
     #hardware.openrgb.enable = true;
     #hardware.openrgb.motherboard = "amd";
 
-    fwupd.enable = false;
+    fwupd.enable = true;
 
-    upower.enable = false;
+    upower.enable = true;
 
     gnome.gnome-keyring.enable = true;
 
@@ -225,8 +224,6 @@ in {
     #  configDir = "/home/${username}/.config/syncthing";
     #};
   };
-
-  security.sudo.wheelNeedsPassword = false;
 
   systemd.services.flatpak-repo = {
     path = [pkgs.flatpak];
@@ -304,6 +301,9 @@ in {
     '';
   };
 
+  # Enable nix-ld for running dynamically linked executables (nvm, etc)
+  programs.nix-ld.enable = true;
+
   # Cachix, Optimization settings and garbage collection automation
   nix = {
     settings = {
@@ -335,7 +335,7 @@ in {
     enable = true;
   };
 
-  console.keyMap = "${keyboardLayout}";
+  console.keyMap = "us";
 
   # For Electron apps to use wayland
   environment.sessionVariables.NIXOS_OZONE_WL = "1";

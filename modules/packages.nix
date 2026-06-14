@@ -6,14 +6,17 @@
 
   services.power-profiles-daemon.enable = true;
 
+  # Enable Flatpak
+  services.flatpak.enable = true;
+
   programs = {
     hyprland = {
       enable = true;
       withUWSM = false;
-      #package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland; #hyprland-git
-      #portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland; #xdph-git
+      package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
+      portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
 
-      portalPackage = pkgs.xdg-desktop-portal-hyprland; # xdph none git
+      #portalPackage = pkgs.xdg-desktop-portal-hyprland; # xdph none git
       xwayland.enable = true;
     };
     zsh.enable = true;
@@ -213,6 +216,7 @@
     zoxide
 
     # Hardware related
+    alsa-tools # includes hda-verb for audio configuration
     atop # monitoring tool
     bandwhich # network monitor run with sudo
     caligula # burn ISOs at cli FAST
@@ -250,6 +254,16 @@
     # Terminals
     kitty
     wezterm
+
+    firefox
+    alacritty
+    vscode
+    jetbrains-toolbox
+    github-desktop
+    docker
+    (inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default)
+    postman
+    github-cli
   ];
   environment.variables = {
     JAKOS_NIXOS_VERSION = "0.0.5";

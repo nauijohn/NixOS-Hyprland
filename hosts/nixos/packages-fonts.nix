@@ -1,5 +1,5 @@
 # 💫 https://github.com/JaKooLit 💫 #
-# Packages and Fonts config including the "programs" options
+# Packages for this host only
 {pkgs, ...}: let
   python-packages = pkgs.python3.withPackages (
     ps:
@@ -14,11 +14,7 @@ in {
   environment.systemPackages =
     (with pkgs; [
       # System Packages
-
       fastfetch
-
-      #waybar  # if wanted experimental next line
-      #(pkgs.waybar.overrideAttrs (oldAttrs: { mesonFlags = oldAttrs.mesonFlags ++ [ "-Dexperimental=true" ];}))
     ])
     ++ [
       python-packages

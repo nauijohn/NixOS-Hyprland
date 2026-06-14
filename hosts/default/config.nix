@@ -301,6 +301,9 @@ in {
     '';
   };
 
+  # Enable nix-ld for running dynamically linked executables (nvm, etc)
+  programs.nix-ld.enable = true;
+
   # Cachix, Optimization settings and garbage collection automation
   nix = {
     settings = {
@@ -338,6 +341,9 @@ in {
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   # For Hyprland QT Support
   environment.sessionVariables.QML_IMPORT_PATH = "${pkgs.hyprland-qt-support}/lib/qt-6/qml";
+
+  # Add ~/.local/bin to PATH for user scripts
+  environment.localBinInPath = true;
 
   # Open ports in the firewall.
   # networking.firewall.allowedTCPPorts = [ ... ];
