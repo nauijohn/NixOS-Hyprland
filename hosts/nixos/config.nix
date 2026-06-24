@@ -267,11 +267,22 @@ in {
       powerOnBoot = true;
       settings = {
         General = {
-          Enable = "Source,Sink,Media,Socket";
+          # NOTE: `Enable = "Source,Sink,Media,Socket"` was removed — bluez 5.86
+          # (pulled in by the nixpkgs update) rejects it: "Unknown key Enable for
+          # group General". Those audio profiles are enabled by default anyway.
           Experimental = true;
         };
       };
     };
+  };
+
+  # catppuccin/nix is changing semantics: `autoEnable` becomes the per-port
+  # enrollment toggle and `enable` becomes a global master switch. We theme via
+  # Stylix + per-app themes, not auto-enrollment, so pin autoEnable = false to
+  # preserve current behavior and silence the deprecation warning.
+  catppuccin = {
+    enable = true;
+    autoEnable = false;
   };
 
   # Security / Polkit
@@ -301,8 +312,41 @@ in {
     '';
   };
 
-  # Enable nix-ld for running dynamically linked executables (nvm, etc)
+  # Enable nix-ld for running dynamically linked executables (nvm, JetBrains Toolbox apps, etc)
   programs.nix-ld.enable = true;
+  programs.nix-ld.libraries = with pkgs; [
+    alsa-lib
+    atk
+    at-spi2-atk
+    cairo
+    cups
+    dbus
+    expat
+    fontconfig
+    freetype
+    gdk-pixbuf
+    glib
+    gtk3
+    icu
+    libGL
+    libdrm
+    libsecret
+    libxkbcommon
+    nspr
+    nss
+    pango
+    stdenv.cc.cc
+    wayland
+    libx11
+    libxcursor
+    libxext
+    libxi
+    libxrandr
+    libxrender
+    libxtst
+    libxcb
+    zlib
+  ];
 
   # Cachix, Optimization settings and garbage collection automation
   nix = {
@@ -323,6 +367,7 @@ in {
   };
 
   # Virtualization / Containers
+  virtualisation.docker.enable = true;
   virtualisation.libvirtd.enable = false;
   virtualisation.podman = {
     enable = false;

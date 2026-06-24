@@ -51,6 +51,7 @@
   nixpkgs.config.allowUnfree = true;
 
   environment.systemPackages = with pkgs; [
+    gsettings-desktop-schemas # provides org.gnome.desktop.interface schema (font-name) for GTK4/portal
     alejandra
     onefetch
     atop
@@ -169,7 +170,17 @@
     swappy
     serie #git cli tool
     swaynotificationcenter
-    swww
+    # `swww` was renamed to `awww` in nixpkgs 26.11 (v0.12.1), and its binaries
+    # became `awww`/`awww-daemon`. Hyprland autostart + the wallpaper scripts all
+    # call `swww`/`swww-daemon`, so expose those names alongside the new ones.
+    (symlinkJoin {
+      name = "swww-compat";
+      paths = [ awww ];
+      postBuild = ''
+        ln -s $out/bin/awww $out/bin/swww
+        ln -s $out/bin/awww-daemon $out/bin/swww-daemon
+      '';
+    })
     unzip
     wallust
     wdisplays
@@ -232,10 +243,8 @@
     ipfetch
     pfetch
     smartmontools
-    light
     lm_sensors
     mission-center
-    neofetch
 
     # Development related
     luarocks
@@ -269,4 +278,13 @@
     JAKOS_NIXOS_VERSION = "0.0.5";
     JAKOS = "true";
   };
+
+  # Expose the GSettings schemas (org.gnome.desktop.interface, etc.) on a bare
+  # Hyprland WM. nixpkgs ships these under share/gsettings-schemas/<name>/, which
+  # isn't on XDG_DATA_DIRS by default, so `gsettings` and xdg-desktop-portal can't
+  # find them — that's why GTK4/Wayland apps ignored the font set via nwg-look.
+  # NixOS concatenates this with the default XDG_DATA_DIRS, so nothing is clobbered.
+  environment.sessionVariables.XDG_DATA_DIRS = [
+    "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}"
+  ];
 }
