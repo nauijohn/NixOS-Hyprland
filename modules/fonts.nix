@@ -46,5 +46,16 @@
       terminus_font
       victor-mono
     ];
+
+    # Generic font aliases all resolve to the Nerd Mono font so apps use it
+    # everywhere. Previously unset, so fontconfig fell back to its built-ins:
+    #   monospace  -> "DejaVu Sans Mono" (Book)   [the non-Nerd DejaVu]
+    #   sans-serif -> "DejaVu Sans"      (Book)
+    #   serif      -> "DejaVu Serif"     (Book)
+    fontconfig.defaultFonts = {
+      monospace = [ "DejaVuSansM Nerd Font Mono" "Noto Color Emoji" ];
+      sansSerif = [ "DejaVuSansM Nerd Font Mono" "Noto Color Emoji" ];
+      serif     = [ "DejaVuSansM Nerd Font Mono" "Noto Color Emoji" ];
+    };
   };
 }

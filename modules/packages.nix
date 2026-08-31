@@ -268,7 +268,7 @@
     alacritty
     vscode
     jetbrains-toolbox
-    github-desktop
+    # github-desktop
     docker
     (inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default)
     postman

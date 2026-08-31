@@ -37,6 +37,44 @@ let
 
     echo "Sound driver update completed"
   '';
+
+  # Apply a given analog output by toggling the codec pin mutes.
+  # $1 = "headphones" | "speakers". Shared by the manual toggle and the
+  # automatic jack-detection poller so both flip the exact same pins.
+  applyOutput = pkgs.writeShellScript "audio-apply-output" ''
+    C=/dev/snd/hwC1D0
+    case "$1" in
+      headphones)
+        ${hdaVerb} $C 0x21 0x300 0xb000   # headphone pin 0x21: unmute
+        ${hdaVerb} $C 0x17 0x300 0xb080 ;; # speaker  pin 0x17: mute
+      speakers)
+        ${hdaVerb} $C 0x17 0x300 0xb000   # speaker  pin 0x17: unmute
+        ${hdaVerb} $C 0x21 0x300 0xb080 ;; # headphone pin 0x21: mute
+    esac
+  '';
+
+  # Poll the combo-jack presence-detect bit and switch output to match.
+  # SOF never creates an ALSA jack control on this Razer Blade, so PipeWire
+  # can't auto-route — but the codec still answers Get-Pin-Sense (verb 0xf09)
+  # on pin 0x21: bit31 set => headphones plugged, clear => nothing plugged.
+  # We only re-apply on a state change to avoid hammering the codec.
+  audioAutoswitch = pkgs.writeShellScript "audio-autoswitch" ''
+    C=/dev/snd/hwC1D0
+    for _ in $(seq 1 20); do [ -e "$C" ] && break; sleep 0.5; done
+    last=
+    while true; do
+      raw=$(${hdaVerb} $C 0x21 0xf09 0x0 2>/dev/null | \
+        ${pkgs.gnugrep}/bin/grep -oP 'value = \K0x[0-9a-fA-F]+')
+      if [ -n "$raw" ]; then
+        if [ $(( raw & 0x80000000 )) -ne 0 ]; then want=headphones; else want=speakers; fi
+        if [ "$want" != "$last" ]; then
+          ${applyOutput} "$want"
+          last=$want
+        fi
+      fi
+      sleep 1
+    done
+  '';
 in
 {
   # System-level service for HDA verb commands (runs as root)
@@ -55,12 +93,36 @@ in
   };
 
   # Re-apply after resume from suspend (amp coefficients reset on suspend).
-  powerManagement.resumeCommands = "${soundInit}";
+  # Restart the autoswitch poller so it forgets its cached state and re-reads
+  # the jack — soundInit unmutes the speaker pin, so the poller must re-assert
+  # headphone mode if a jack is still plugged in.
+  powerManagement.resumeCommands = ''
+    ${soundInit}
+    ${pkgs.systemd}/bin/systemctl restart audio-autoswitch.service || true
+  '';
 
-  # Audio output toggle: the Razer Blade has a single combo jack whose
-  # headphone-detect is broken under SOF, so auto-switching never happens.
-  # This flips the analog output between SPEAKERS (pin 0x17) and HEADPHONES
-  # (pin 0x21) by toggling the codec pin mutes. Bound to SUPER+ALT+A.
+  # Automatically follow the headphone jack: speakers when out, headphones
+  # when in. Replaces the need to press SUPER+ALT+A (the audio-toggle binary
+  # below stays available, but this poller will revert a manual flip within
+  # ~1s while a jack's presence disagrees with it).
+  systemd.services.audio-autoswitch = {
+    description = "Auto-switch analog audio output on headphone jack presence";
+    after = [ "sound-driver-update.service" ];
+    wants = [ "sound-driver-update.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${audioAutoswitch}";
+      Restart = "always";
+      RestartSec = 2;
+      User = "root";
+    };
+  };
+
+  # Audio output toggle: the Razer Blade's combo jack exposes no ALSA jack
+  # control under SOF, so PipeWire can't auto-route. The audio-autoswitch
+  # service above now handles plug/unplug; this manual toggle (SUPER+ALT+A)
+  # remains as a fallback. It flips the analog output between SPEAKERS
+  # (pin 0x17) and HEADPHONES (pin 0x21) by toggling the codec pin mutes.
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "audio-toggle" ''
       C=/dev/snd/hwC1D0
